@@ -42,6 +42,29 @@ To keep Laravel's default dates, publish the configuration file and set
 php artisan vendor:publish --tag=severus-config
 ```
 
+### Automatic eager loading
+
+Severus turns on Laravel's
+[automatic eager loading](https://laravel.com/docs/eloquent-relationships#automatic-eager-loading).
+When you access a relationship on one model of a collection, Laravel loads it for
+every model in that collection, so you avoid most N+1 queries without calling
+`with()`:
+
+```php
+$books = Book::all();
+
+foreach ($books as $book) {
+    $book->author->name; // Two queries in total, not one per book
+}
+```
+
+Relationships listed in a model's `$with` property are still loaded with the
+model, as usual. Calling the relationship method, such as `$book->author()->first()`,
+still runs a query each time.
+
+To turn it off, publish the configuration file as shown above and set
+`automatic_eager_loading` to `false` in `config/severus.php`.
+
 ### Stray HTTP requests
 
 While your tests run, Severus makes Laravel's `Http` facade throw an

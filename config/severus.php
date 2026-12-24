@@ -19,6 +19,19 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Automatic Eager Loading
+    |--------------------------------------------------------------------------
+    |
+    | When enabled, accessing a relationship on one model of an Eloquent
+    | collection loads it for every model in that collection. This avoids
+    | most N+1 queries without calling with() or load().
+    |
+    */
+
+    'automatic_eager_loading' => true,
+
+    /*
+    |--------------------------------------------------------------------------
     | Prevent Stray Requests
     |--------------------------------------------------------------------------
     |
