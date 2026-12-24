@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Illuminate\Foundation\Application;
 use Illuminate\Http\Client\Events\RequestSending;
+use Illuminate\Http\Client\Factory;
 use Illuminate\Http\Client\StrayRequestException;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
@@ -33,6 +34,14 @@ it('keeps http client events fakeable', function (): void {
 
     Event::assertDispatched(RequestSending::class);
 });
+
+it('prevents requests when the http client was resolved first', function (): void {
+    $this->refreshApplicationUsing(function (Application $app): void {
+        $app->make(Factory::class);
+    });
+
+    Http::get('https://stray.test');
+})->throws(StrayRequestException::class);
 
 it('allows stray requests when disabled', function (): void {
     $this->refreshApplicationUsing(function (Application $app): void {

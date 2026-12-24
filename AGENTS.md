@@ -22,6 +22,7 @@ This repository is a Laravel package. Keep the package focused, idiomatic, and e
 - Support PHP 8.5+ and Laravel 13 only. This is intentional, and the maintainer is the only user; do not widen it.
 - Publish files with `severus:*` Artisan commands that copy from `stubs/`, by extending `src/Console/Commands/PublishStubCommand.php`.
 - Package configuration is the exception: it lives in `config/severus.php` and is published with `vendor:publish --tag=severus-config`.
+- Give each configurable default its own class in `src/Configurables/` that implements `Configurable`, and list it in `SeverusServiceProvider::configurables()`.
 - `stubs/pint.json` is also this package's own formatting config, because `pint.json` extends it. Changing the stub changes both.
 - List every `illuminate/*` package that `src/` uses in `composer.json`, but ask before changing dependencies.
 - Before finishing, run `composer fix`, then `composer test`.
