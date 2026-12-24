@@ -1,0 +1,77 @@
+{
+    "$schema": "https://getcomposer.org/schema.json",
+    "name": "lehudiya/severus",
+    "description": "Stricter defaults for your Laravel applications.",
+    "homepage": "https://github.com/lehudiya/severus",
+    "license": "MIT",
+    "authors": [
+        {
+            "name": "lehudiya",
+            "email": "lehudiya@gmail.com",
+            "role": "Developer"
+        }
+    ],
+    "minimum-stability": "stable",
+    "prefer-stable": true,
+    "require": {
+        "php": "^8.5",
+        "illuminate/support": "^13.0"
+    },
+    "require-dev": {
+        "larastan/larastan": "^3.16",
+        "laravel/pao": "^1.1.7",
+        "laravel/pint": "^1.33",
+        "orchestra/testbench": "^11.5.1",
+        "pestphp/pest": "^5.5",
+        "pestphp/pest-plugin-type-coverage": "^5.1.2",
+        "phpstan/extension-installer": "^1.4",
+        "rector/rector": "^2.9.7"
+    },
+    "autoload": {
+        "psr-4": {
+            "Lehudiya\\Severus\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Lehudiya\\Severus\\Tests\\": "tests/"
+        }
+    },
+    "config": {
+        "allow-plugins": {
+            "pestphp/pest-plugin": true,
+            "phpstan/extension-installer": true
+        },
+        "optimize-autoloader": true,
+        "preferred-install": "dist",
+        "sort-packages": true
+    },
+    "scripts": {
+        "refactor": "rector",
+        "lint": "pint --parallel --max-processes=4",
+        "fix": [
+            "@refactor",
+            "@lint"
+        ],
+        "test:refactor": "@refactor --dry-run",
+        "test:lint": "@lint --test",
+        "test:types": "phpstan analyse",
+        "test:type-coverage": "pest --type-coverage --min=100",
+        "test:suite": "pest --coverage --parallel",
+        "test": [
+            "Composer\\Config::disableProcessTimeout",
+            "@test:refactor",
+            "@test:lint",
+            "@test:types",
+            "@test:type-coverage",
+            "@test:suite"
+        ]
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Lehudiya\\Severus\\SeverusServiceProvider"
+            ]
+        }
+    }
+}

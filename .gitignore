@@ -1,0 +1,10 @@
+/.claude/*
+!/.claude/settings.json
+/.phpunit.cache
+/.idea
+/.vscode
+/tmp
+/vendor
+/CLAUDE.md
+/phpstan.neon
+/phpunit.xml
