@@ -9,6 +9,7 @@ use Lehudiya\Severus\Configurables\AutomaticEagerLoading;
 use Lehudiya\Severus\Configurables\FakeSleep;
 use Lehudiya\Severus\Configurables\ImmutableDates;
 use Lehudiya\Severus\Configurables\PreventStrayRequests;
+use Lehudiya\Severus\Configurables\UnguardModels;
 use Lehudiya\Severus\Console\Commands\PintCommand;
 use Lehudiya\Severus\Console\Commands\RectorCommand;
 use Lehudiya\Severus\Contracts\Configurable;
@@ -50,6 +51,7 @@ final class SeverusServiceProvider extends ServiceProvider
             new FakeSleep,
             new ImmutableDates,
             new PreventStrayRequests,
+            new UnguardModels,
         ];
     }
 }

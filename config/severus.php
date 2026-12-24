@@ -32,6 +32,19 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Unguard Models
+    |--------------------------------------------------------------------------
+    |
+    | When enabled, mass assignment protection is off for every Eloquent model,
+    | including models that define $fillable or $guarded. Only enable this if
+    | you never pass unvalidated input to methods such as create().
+    |
+    */
+
+    'unguard_models' => false,
+
+    /*
+    |--------------------------------------------------------------------------
     | Prevent Stray Requests
     |--------------------------------------------------------------------------
     |

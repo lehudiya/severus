@@ -65,6 +65,24 @@ still runs a query each time.
 To turn it off, publish the configuration file as shown above and set
 `automatic_eager_loading` to `false` in `config/severus.php`.
 
+### Unguarded models
+
+Severus can turn off Laravel's
+[mass assignment protection](https://laravel.com/docs/eloquent#mass-assignment)
+for every model, so you do not have to define `$fillable`. This is off by
+default. To turn it on, publish the configuration file as shown above and set
+`unguard_models` to `true` in `config/severus.php`.
+
+Laravel then also ignores any `$fillable` and `$guarded` your models define, so
+only pass validated input to methods such as `create()`, `fill()`, and `update()`:
+
+```php
+User::create($request->validated()); // Not $request->all()
+```
+
+Use the same value in every environment. If you turn it on only locally, a missing
+`$fillable` goes unnoticed until the code runs in production.
+
 ### Stray HTTP requests
 
 While your tests run, Severus makes Laravel's `Http` facade throw an
