@@ -39,11 +39,13 @@ it('eager loads a relationship for the whole collection when it is accessed', fu
 });
 
 it('loads relationships one by one when disabled', function (): void {
-    // The setting is static, so it outlives the application that enabled it.
+    // These settings are static, so they outlive the application that enabled them.
     Model::automaticallyEagerLoadRelationships(value: false);
+    Model::shouldBeStrict(shouldBeStrict: false);
 
     $this->refreshApplicationUsing(function (Application $app): void {
         $app->make('config')->set('severus.automatic_eager_loading', value: false);
+        $app->make('config')->set('severus.strict_models', value: false);
     });
 
     expect(countParentQueries())->toBe(4);

@@ -65,6 +65,32 @@ still runs a query each time.
 To turn it off, publish the configuration file as shown above and set
 `automatic_eager_loading` to `false` in `config/severus.php`.
 
+### Strict models
+
+Outside production, Severus makes Eloquent throw an exception for mistakes it
+would otherwise ignore:
+
+| Mistake                                          | Exception                       |
+| ------------------------------------------------ | ------------------------------- |
+| Reading an attribute that was not loaded         | `MissingAttributeException`     |
+| Mass assigning an attribute that is not fillable | `MassAssignmentException`       |
+| Lazy loading a relationship on a collection      | `LazyLoadingViolationException` |
+
+In production, Laravel keeps its default behavior, so a missed case does not
+become an error page.
+
+Lazy loading is rarely blocked by default, because automatic eager loading loads
+the relationship for the whole collection instead. To block it, set
+`automatic_eager_loading` to `false` and load relationships with `with()` or
+`load()`.
+
+Setting an attribute directly, such as `$user->typo = 'value'`, does not throw.
+If you turn on `unguard_models`, every attribute is fillable, so mass assignment
+does not throw either.
+
+To turn it off, publish the configuration file as shown above and set
+`strict_models` to `false` in `config/severus.php`.
+
 ### Unguarded models
 
 Severus can turn off Laravel's

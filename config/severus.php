@@ -32,6 +32,20 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Strict Models
+    |--------------------------------------------------------------------------
+    |
+    | When enabled, Eloquent throws an exception outside production when you
+    | read a missing attribute, mass assign an attribute that is not fillable,
+    | or lazy load a relationship. Automatic eager loading, when enabled,
+    | loads most relationships before they would count as lazy loading.
+    |
+    */
+
+    'strict_models' => true,
+
+    /*
+    |--------------------------------------------------------------------------
     | Unguard Models
     |--------------------------------------------------------------------------
     |
