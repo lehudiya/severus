@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Lehudiya\Severus\Configurables;
+namespace Lehudiya\Severus\Contracts;
 
 interface Configurable
 {

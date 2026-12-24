@@ -5,12 +5,12 @@ declare(strict_types=1);
 namespace Lehudiya\Severus;
 
 use Illuminate\Support\ServiceProvider;
-use Lehudiya\Severus\Configurables\Configurable;
 use Lehudiya\Severus\Configurables\FakeSleep;
 use Lehudiya\Severus\Configurables\ImmutableDates;
 use Lehudiya\Severus\Configurables\PreventStrayRequests;
 use Lehudiya\Severus\Console\Commands\PintCommand;
 use Lehudiya\Severus\Console\Commands\RectorCommand;
+use Lehudiya\Severus\Contracts\Configurable;
 
 final class SeverusServiceProvider extends ServiceProvider
 {

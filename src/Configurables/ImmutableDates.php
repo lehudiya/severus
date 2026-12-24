@@ -7,6 +7,7 @@ namespace Lehudiya\Severus\Configurables;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Date;
+use Lehudiya\Severus\Contracts\Configurable;
 
 final class ImmutableDates implements Configurable
 {
