@@ -15,6 +15,33 @@ composer require lehudiya/severus
 
 ## Usage
 
+### Immutable dates
+
+Severus makes Laravel create `CarbonImmutable` dates. This applies to `now()`,
+`today()`, the `Date` facade, and Eloquent date casts. Methods such as `addDay()`
+return a new date instead of changing the original, so assign the result:
+
+```php
+$date = now();
+
+$date->addDay(); // $date is unchanged
+
+$date = $date->addDay();
+```
+
+Before adding Severus to an existing application, look for code that relies on
+dates changing in place, and for `Illuminate\Support\Carbon` or `Carbon\Carbon`
+type declarations. `Carbon\CarbonInterface` accepts both mutable and immutable
+dates. Dates created directly from a class, such as `Carbon::now()`, are not
+affected.
+
+To keep Laravel's default dates, publish the configuration file and set
+`immutable_dates` to `false` in `config/severus.php`:
+
+```bash
+php artisan vendor:publish --tag=severus-config
+```
+
 ### Pint configuration
 
 Publish a strict [Laravel Pint](https://laravel.com/docs/pint) configuration to

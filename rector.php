@@ -7,6 +7,7 @@ use Rector\Php85\Rector\Property\AddOverrideAttributeToOverriddenPropertiesRecto
 
 return RectorConfig::configure()
     ->withPaths([
+        __DIR__.'/config',
         __DIR__.'/src',
         __DIR__.'/tests',
     ])

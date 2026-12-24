@@ -1,5 +1,6 @@
 parameters:
     level: max
     paths:
+        - config/
         - src/
     tmpDir: tmp/phpstan
