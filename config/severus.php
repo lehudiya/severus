@@ -58,6 +58,19 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Prohibit Destructive Commands
+    |--------------------------------------------------------------------------
+    |
+    | When enabled, Artisan commands that can delete database tables or data,
+    | such as migrate:fresh and db:wipe, do not run in production, even with
+    | the --force option.
+    |
+    */
+
+    'prohibit_destructive_commands' => true,
+
+    /*
+    |--------------------------------------------------------------------------
     | Prevent Stray Requests
     |--------------------------------------------------------------------------
     |

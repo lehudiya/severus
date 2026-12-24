@@ -101,6 +101,27 @@ If an environment such as staging does not support HTTPS, publish the
 configuration file as shown above and set `force_https` to `false` in
 `config/severus.php`.
 
+### Destructive commands
+
+When `APP_ENV` is `production`, Severus stops these Artisan commands from running,
+even with `--force`:
+
+- `db:wipe`
+- `migrate:fresh`
+- `migrate:refresh`
+- `migrate:reset`
+- `migrate:rollback`
+
+`migrate` still works, so you can deploy as usual. If a deployment goes wrong, fix
+it with a new migration, because `migrate:rollback` is not available.
+
+This does not cover other ways to lose data, such as `queue:clear`, your own
+commands, a migration that drops a table, or queries run in `tinker`, so keep
+backups.
+
+To turn it off, publish the configuration file as shown above and set
+`prohibit_destructive_commands` to `false` in `config/severus.php`.
+
 ### Stray HTTP requests
 
 While your tests run, Severus makes Laravel's `Http` facade throw an

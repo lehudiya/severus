@@ -10,6 +10,7 @@ use Lehudiya\Severus\Configurables\FakeSleep;
 use Lehudiya\Severus\Configurables\ForceHttps;
 use Lehudiya\Severus\Configurables\ImmutableDates;
 use Lehudiya\Severus\Configurables\PreventStrayRequests;
+use Lehudiya\Severus\Configurables\ProhibitDestructiveCommands;
 use Lehudiya\Severus\Configurables\UnguardModels;
 use Lehudiya\Severus\Console\Commands\PintCommand;
 use Lehudiya\Severus\Console\Commands\RectorCommand;
@@ -53,6 +54,7 @@ final class SeverusServiceProvider extends ServiceProvider
             new ForceHttps,
             new ImmutableDates,
             new PreventStrayRequests,
+            new ProhibitDestructiveCommands,
             new UnguardModels,
         ];
     }
