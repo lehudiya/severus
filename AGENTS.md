@@ -20,6 +20,8 @@ This repository is a Laravel package. Keep the package focused, idiomatic, and e
 ## Project Rules
 
 - Support PHP 8.5+ and Laravel 13 only. This is intentional, and the maintainer is the only user; do not widen it.
+- Publish files with `severus:*` Artisan commands that copy from `stubs/`, following `src/Console/Commands/PintCommand.php`.
+- `stubs/pint.json` is also this package's own formatting config, because `pint.json` extends it. Changing the stub changes both.
 - List every `illuminate/*` package that `src/` uses in `composer.json`, but ask before changing dependencies.
 - Before finishing, run `composer fix`, then `composer test`.
 - Never tag, push, or publish without explicit approval.
