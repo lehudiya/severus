@@ -71,6 +71,19 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Aggressive Prefetching
+    |--------------------------------------------------------------------------
+    |
+    | When enabled, the browser downloads all code-split Vite assets in the
+    | background once the first page has loaded. Later pages open faster, but
+    | visitors also download assets for pages they may never open.
+    |
+    */
+
+    'aggressive_prefetching' => true,
+
+    /*
+    |--------------------------------------------------------------------------
     | Prevent Stray Requests
     |--------------------------------------------------------------------------
     |

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Lehudiya\Severus;
 
 use Illuminate\Support\ServiceProvider;
+use Lehudiya\Severus\Configurables\AggressivePrefetching;
 use Lehudiya\Severus\Configurables\AutomaticEagerLoading;
 use Lehudiya\Severus\Configurables\FakeSleep;
 use Lehudiya\Severus\Configurables\ForceHttps;
@@ -49,6 +50,7 @@ final class SeverusServiceProvider extends ServiceProvider
     private function configurables(): array
     {
         return [
+            new AggressivePrefetching,
             new AutomaticEagerLoading,
             new FakeSleep,
             new ForceHttps,

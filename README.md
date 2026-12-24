@@ -122,6 +122,28 @@ backups.
 To turn it off, publish the configuration file as shown above and set
 `prohibit_destructive_commands` to `false` in `config/severus.php`.
 
+### Vite asset prefetching
+
+Severus turns on Laravel's aggressive
+[asset prefetching](https://laravel.com/docs/vite#asset-prefetching). Once the
+first page has loaded, the browser downloads all your code-split Vite assets in
+the background, so later pages open faster. It does not speed up the first page,
+and it has no effect on assets that are not loaded with a dynamic `import()`.
+
+Visitors also download assets for pages they may never open. If your application
+has many or large assets, load a few at a time instead by calling this in the
+`boot` method of your `AppServiceProvider`:
+
+```php
+Vite::prefetch(concurrency: 3);
+```
+
+Prefetching adds an inline script to the page. If you use a Content Security
+Policy, call `Vite::useCspNonce()` so that the browser allows it.
+
+To turn it off, publish the configuration file as shown above and set
+`aggressive_prefetching` to `false` in `config/severus.php`.
+
 ### Stray HTTP requests
 
 While your tests run, Severus makes Laravel's `Http` facade throw an
