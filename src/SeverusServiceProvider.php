@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\ServiceProvider;
 use Lehudiya\Severus\Console\Commands\PintCommand;
+use Lehudiya\Severus\Console\Commands\RectorCommand;
 
 final class SeverusServiceProvider extends ServiceProvider
 {
@@ -30,6 +31,7 @@ final class SeverusServiceProvider extends ServiceProvider
 
             $this->commands([
                 PintCommand::class,
+                RectorCommand::class,
             ]);
         }
     }

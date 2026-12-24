@@ -68,3 +68,39 @@ Earlier backups are never overwritten; later ones are numbered, such as
 Some rules can change how your code behaves, such as `declare_strict_types`,
 `final_class`, and `date_time_immutable`. Preview the changes with
 `vendor/bin/pint --test` and run your tests after applying them.
+
+### Rector configuration
+
+Publish a strict [Rector](https://getrector.com/documentation) configuration to
+`rector.php` in your application's root directory:
+
+```bash
+php artisan severus:rector
+```
+
+The configuration requires Rector 2.9.4 or later, which Severus does not install:
+
+```bash
+composer require rector/rector --dev
+```
+
+Rector's cache is stored in `tmp/rector`, so add `/tmp` to your application's
+`.gitignore`.
+
+If `rector.php` already exists, the command asks before overwriting it. If you
+decline, or it runs with `--no-interaction`, the file is left unchanged and the
+command exits with a non-zero status.
+
+| Option     | Behavior                                                               |
+| ---------- | ---------------------------------------------------------------------- |
+| `--force`  | Overwrites the existing file without asking.                           |
+| `--backup` | Copies the existing file to `rector.php.backup` before overwriting it. |
+
+Combine both options to back up and overwrite without a prompt.
+
+Earlier backups are never overwritten; later ones are numbered, such as
+`rector.php.backup.1`.
+
+Rector rewrites your code, and some rules can change how it behaves. Preview the
+changes with `vendor/bin/rector --dry-run` and run your tests after applying
+them.
