@@ -7,6 +7,7 @@ namespace Lehudiya\Severus;
 use Illuminate\Support\ServiceProvider;
 use Lehudiya\Severus\Configurables\AutomaticEagerLoading;
 use Lehudiya\Severus\Configurables\FakeSleep;
+use Lehudiya\Severus\Configurables\ForceHttps;
 use Lehudiya\Severus\Configurables\ImmutableDates;
 use Lehudiya\Severus\Configurables\PreventStrayRequests;
 use Lehudiya\Severus\Configurables\UnguardModels;
@@ -49,6 +50,7 @@ final class SeverusServiceProvider extends ServiceProvider
         return [
             new AutomaticEagerLoading,
             new FakeSleep,
+            new ForceHttps,
             new ImmutableDates,
             new PreventStrayRequests,
             new UnguardModels,

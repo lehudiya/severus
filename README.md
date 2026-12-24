@@ -83,6 +83,24 @@ User::create($request->validated()); // Not $request->all()
 Use the same value in every environment. If you turn it on only locally, a missing
 `$fillable` goes unnoticed until the code runs in production.
 
+### HTTPS URLs
+
+Severus makes Laravel generate `https://` URLs with helpers such as `url()`,
+`route()`, and `asset()`. In the `local` and `testing` environments, URLs keep the
+scheme of the current request, so `php artisan serve` still works.
+
+This only changes the URLs Laravel generates. It does not redirect incoming HTTP
+requests, so also set up an HTTP to HTTPS redirect on your web server or load
+balancer.
+
+If a proxy or load balancer handles HTTPS for your application, configure
+[trusted proxies](https://laravel.com/docs/requests#configuring-trusted-proxies).
+Otherwise, Laravel sees the requests as HTTP and rejects signed URLs.
+
+If an environment such as staging does not support HTTPS, publish the
+configuration file as shown above and set `force_https` to `false` in
+`config/severus.php`.
+
 ### Stray HTTP requests
 
 While your tests run, Severus makes Laravel's `Http` facade throw an
