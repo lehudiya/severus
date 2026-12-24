@@ -30,4 +30,17 @@ return [
 
     'prevent_stray_requests' => true,
 
+    /*
+    |--------------------------------------------------------------------------
+    | Fake Sleep
+    |--------------------------------------------------------------------------
+    |
+    | When enabled, Laravel's Sleep class records sleeps while running tests
+    | instead of pausing. Outside the testing environment, sleeping always
+    | works as usual.
+    |
+    */
+
+    'fake_sleep' => true,
+
 ];

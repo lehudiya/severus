@@ -68,6 +68,34 @@ fail.
 To turn it off, publish the configuration file as shown above and set
 `prevent_stray_requests` to `false` in `config/severus.php`.
 
+### Faked sleep
+
+While your tests run, Severus fakes Laravel's `Sleep` class, so code that sleeps
+does not slow them down. This includes Laravel features that use `Sleep`, such as
+`retry()`. You can assert on sleeps without calling `Sleep::fake()` first:
+
+```php
+Sleep::for(5)->seconds();
+
+Sleep::assertSleptTimes(1);
+```
+
+To sleep for real in a test, call `Sleep::fake(false)`.
+
+Code that sleeps in a loop until some time has passed, such as waiting for a held
+lock with `Cache::lock(...)->block(10)`, repeats without pausing and can run out
+of memory. In those tests, make each sleep move Laravel's clock forward:
+
+```php
+Sleep::fake(syncWithCarbon: true);
+```
+
+This only applies when `APP_ENV` is `testing`. It does not cover PHP's own
+`sleep()` and `usleep()` functions.
+
+To turn it off, publish the configuration file as shown above and set
+`fake_sleep` to `false` in `config/severus.php`.
+
 ### Pint configuration
 
 Publish a strict [Laravel Pint](https://laravel.com/docs/pint) configuration to

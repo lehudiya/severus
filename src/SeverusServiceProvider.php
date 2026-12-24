@@ -6,6 +6,7 @@ namespace Lehudiya\Severus;
 
 use Illuminate\Support\ServiceProvider;
 use Lehudiya\Severus\Configurables\Configurable;
+use Lehudiya\Severus\Configurables\FakeSleep;
 use Lehudiya\Severus\Configurables\ImmutableDates;
 use Lehudiya\Severus\Configurables\PreventStrayRequests;
 use Lehudiya\Severus\Console\Commands\PintCommand;
@@ -44,6 +45,7 @@ final class SeverusServiceProvider extends ServiceProvider
     private function configurables(): array
     {
         return [
+            new FakeSleep,
             new ImmutableDates,
             new PreventStrayRequests,
         ];
