@@ -42,6 +42,32 @@ To keep Laravel's default dates, publish the configuration file and set
 php artisan vendor:publish --tag=severus-config
 ```
 
+### Stray HTTP requests
+
+While your tests run, Severus makes Laravel's `Http` facade throw an
+`Illuminate\Http\Client\StrayRequestException` for any request that is not faked,
+so a test cannot call a real service by accident. Fake the requests a test needs:
+
+```php
+Http::fake([
+    'api.example.com/*' => Http::response(['status' => 'ok']),
+]);
+```
+
+To let a test reach specific URLs, allow them:
+
+```php
+Http::allowStrayRequests(['http://localhost:9200/*']);
+```
+
+This only applies when `APP_ENV` is `testing`; other environments are never
+affected. It covers Laravel's HTTP client, not requests made directly with Guzzle
+or cURL. In an existing application, tests that make real requests will start to
+fail.
+
+To turn it off, publish the configuration file as shown above and set
+`prevent_stray_requests` to `false` in `config/severus.php`.
+
 ### Pint configuration
 
 Publish a strict [Laravel Pint](https://laravel.com/docs/pint) configuration to

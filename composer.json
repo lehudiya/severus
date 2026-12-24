@@ -17,6 +17,7 @@
         "php": "^8.5",
         "illuminate/console": "^13.0",
         "illuminate/filesystem": "^13.0",
+        "illuminate/http": "^13.0",
         "illuminate/support": "^13.0",
         "nesbot/carbon": "^3.8.4"
     },

@@ -17,4 +17,17 @@ return [
 
     'immutable_dates' => true,
 
+    /*
+    |--------------------------------------------------------------------------
+    | Prevent Stray Requests
+    |--------------------------------------------------------------------------
+    |
+    | When enabled, requests made with the Http facade while running tests
+    | throw an exception unless they are faked. Requests made outside the
+    | testing environment are never affected.
+    |
+    */
+
+    'prevent_stray_requests' => true,
+
 ];

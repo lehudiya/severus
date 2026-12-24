@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Lehudiya\Severus;
 
 use Carbon\CarbonImmutable;
+use Illuminate\Http\Client\Factory;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\ServiceProvider;
@@ -22,6 +23,13 @@ final class SeverusServiceProvider extends ServiceProvider
     {
         if (Config::boolean('severus.immutable_dates')) {
             Date::use(CarbonImmutable::class);
+        }
+
+        if (Config::boolean('severus.prevent_stray_requests') && $this->app->runningUnitTests()) {
+            // Wait until the client is resolved so that Event::fake() can still capture its events.
+            $this->callAfterResolving(Factory::class, function (Factory $http): void {
+                $http->preventStrayRequests();
+            });
         }
 
         if ($this->app->runningInConsole()) {
