@@ -310,6 +310,10 @@ Some rules can change how your code behaves. Preview the changes with
 
 See [CONTRIBUTING.md](CONTRIBUTING.md).
 
+## Security
+
+Please report vulnerabilities privately, as described in [SECURITY.md](SECURITY.md).
+
 ## License
 
 Severus is open-source software licensed under the [MIT license](LICENSE.md).
