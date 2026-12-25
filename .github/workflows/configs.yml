@@ -1,0 +1,112 @@
+name: configs
+
+on:
+  push:
+    branches:
+      - main
+      - "*.x"
+  pull_request:
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  configs:
+    name: published configs in a new Laravel app
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    defaults:
+      run:
+        working-directory: app
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: severus
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
+        with:
+          php-version: "8.5"
+          extensions: dom, curl, libxml, mbstring, zip, fileinfo, sqlite, pdo_sqlite, bcmath, intl
+          tools: composer:v2
+          coverage: none
+
+      - name: Create a Laravel app
+        working-directory: .
+        run: composer create-project laravel/laravel app "^13.0" --prefer-dist --no-interaction --no-progress
+
+      - name: Install Severus and the tools
+        run: |
+          composer config repositories.severus '{"type": "path", "url": "../severus", "options": {"symlink": false, "versions": {"lehudiya/severus": "dev-ci"}}}'
+          composer require lehudiya/severus:dev-ci --no-interaction --no-progress
+          composer require --dev larastan/larastan rector/rector --no-interaction --no-progress
+
+      - name: Add sample code
+        run: |
+          mkdir -p app/Services tmp
+          # Two files with the same code, because Rector once added the import to the first file only.
+          for class in First Second; do
+          cat > "app/Services/$class.php" <<PHP
+          <?php
+
+          namespace App\Services;
+
+          class $class
+          {
+              public function name(): string
+              {
+                  app('log')->info('Reading the name');
+
+                  return app('config')->string('app.name');
+              }
+          }
+          PHP
+          done
+          # Pint must not touch the directory where PHPStan and Rector store their caches.
+          echo '<?php $cached=1;' > tmp/cached.php
+
+      - name: Publish the configs
+        run: |
+          php artisan severus:phpstan --no-interaction
+          php artisan severus:pint --no-interaction
+          php artisan severus:rector --no-interaction
+
+      - name: PHPStan accepts a new app
+        run: vendor/bin/phpstan analyse --no-progress
+
+      - name: Apply Rector and Pint
+        timeout-minutes: 3
+        run: |
+          # Pint makes classes final, which gives Rector more to do, so run both twice.
+          for pass in 1 2; do
+            vendor/bin/rector process --no-progress-bar --no-diffs
+            vendor/bin/pint
+          done
+
+      - name: Rector and Pint agree
+        timeout-minutes: 3
+        run: |
+          vendor/bin/rector process --dry-run --no-progress-bar
+          vendor/bin/pint --test
+
+      - name: Pint skips the cache directory
+        run: test "$(cat tmp/cached.php)" = '<?php $cached=1;'
+
+      - name: PHPStan accepts the changed code
+        run: |
+          # Rector makes this property private, and PHPStan then rightly reports that it is never null.
+          sed -i 's/private static ?string $password;/private static string $password;/' database/factories/UserFactory.php
+          vendor/bin/phpstan analyse --no-progress
+
+      - name: The app still works
+        run: php artisan test
