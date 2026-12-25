@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Rector\CodingStyle\Rector\Use_\SeparateMultiUseImportsRector;
 use Rector\Config\RectorConfig;
 use Rector\Php85\Rector\Property\AddOverrideAttributeToOverriddenPropertiesRector;
 use RectorLaravel\Set\LaravelSetList;
@@ -14,6 +15,8 @@ return RectorConfig::configure()
     ])
     ->withSkip([
         AddOverrideAttributeToOverriddenPropertiesRector::class,
+        // Pint also splits traits, but keeps their @use annotations.
+        SeparateMultiUseImportsRector::class,
     ])
     ->withPhpSets()
     ->withRootFiles()
