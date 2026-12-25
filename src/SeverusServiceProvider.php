@@ -15,6 +15,7 @@ use Lehudiya\Severus\Configurables\ProhibitDestructiveCommands;
 use Lehudiya\Severus\Configurables\StrictModels;
 use Lehudiya\Severus\Configurables\StrictPasswords;
 use Lehudiya\Severus\Configurables\UnguardModels;
+use Lehudiya\Severus\Console\Commands\PhpstanCommand;
 use Lehudiya\Severus\Console\Commands\PintCommand;
 use Lehudiya\Severus\Console\Commands\RectorCommand;
 use Lehudiya\Severus\Contracts\Configurable;
@@ -40,6 +41,7 @@ final class SeverusServiceProvider extends ServiceProvider
             ], 'severus-config');
 
             $this->commands([
+                PhpstanCommand::class,
                 PintCommand::class,
                 RectorCommand::class,
             ]);

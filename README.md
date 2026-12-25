@@ -4,8 +4,8 @@
 
 Severus gives your Laravel application stricter defaults that are safe in
 production and stay out of the way of your tests. It also publishes strict
-[Pint](https://laravel.com/docs/pint) and [Rector](https://getrector.com)
-configurations.
+[PHPStan](https://phpstan.org), [Pint](https://laravel.com/docs/pint), and
+[Rector](https://getrector.com) configurations.
 
 ## Requirements
 
@@ -225,18 +225,53 @@ Sleep::fake(syncWithCarbon: true);
 
 ## Commands
 
-| Command                      | Publishes    |
-| ---------------------------- | ------------ |
-| `php artisan severus:pint`   | `pint.json`  |
-| `php artisan severus:rector` | `rector.php` |
+| Command                       | Publishes      |
+| ----------------------------- | -------------- |
+| `php artisan severus:phpstan` | `phpstan.neon` |
+| `php artisan severus:pint`    | `pint.json`    |
+| `php artisan severus:rector`  | `rector.php`   |
 
 If the file already exists, the command asks before overwriting it. If you decline,
 or it runs with `--no-interaction`, the file is left unchanged and the command
-exits with a non-zero status. Both commands accept the same options:
+exits with a non-zero status. All commands accept the same options:
 
 - `--force` overwrites the existing file without asking.
 - `--backup` first copies the existing file, for example to `pint.json.backup`.
   Earlier backups are never overwritten; later ones are numbered.
+
+PHPStan and Rector store their caches in `tmp`, so add `/tmp` to your application's
+`.gitignore`. The published Pint configuration already skips that directory.
+
+### PHPStan
+
+The configuration runs PHPStan at its strictest level and requires
+[Larastan](https://github.com/larastan/larastan) 3, which Severus does not
+install:
+
+```bash
+composer require larastan/larastan --dev
+vendor/bin/phpstan analyse
+```
+
+An existing application may have many errors at first. To accept them for now and
+only see new ones, create a baseline:
+
+```bash
+vendor/bin/phpstan analyse --generate-baseline
+```
+
+Then add it to `phpstan.neon`:
+
+```neon
+includes:
+    - phpstan-baseline.neon
+    - vendor/larastan/larastan/extension.neon
+```
+
+- If you use `phpstan/extension-installer`, remove the Larastan line. PHPStan does
+  not run when an extension is included twice.
+- PHPStan uses `phpstan.neon` before `phpstan.neon.dist` or `phpstan.dist.neon`, so
+  move any settings you want to keep from those files.
 
 ### Pint
 
@@ -257,6 +292,9 @@ update Severus:
 }
 ```
 
+If you add your own `exclude` list, include `tmp` in it, because your list replaces
+the one from Severus.
+
 ### Rector
 
 The configuration requires Rector 2.9.4 or later, which Severus does not install:
@@ -264,9 +302,6 @@ The configuration requires Rector 2.9.4 or later, which Severus does not install
 ```bash
 composer require rector/rector --dev
 ```
-
-Rector's cache is stored in `tmp/rector`, so add `/tmp` to your application's
-`.gitignore`.
 
 Some rules can change how your code behaves. Preview the changes with
 `vendor/bin/rector --dry-run` and run your tests after applying them.
