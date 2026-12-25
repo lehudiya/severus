@@ -16,7 +16,7 @@ it('generates https urls', function (string $environment): void {
     expect(url('users'))->toStartWith('https://')
         ->and(route('users'))->toStartWith('https://')
         ->and(asset('app.css'))->toStartWith('https://');
-})->with(['production', 'staging']);
+})->with(['production', 'prod', 'staging']);
 
 it('keeps the scheme of the request in local and testing environments', function (string $environment): void {
     $this->refreshApplicationUsing(function (Application $app) use ($environment): void {

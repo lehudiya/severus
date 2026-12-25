@@ -8,9 +8,10 @@ use Illuminate\Database\Eloquent\MassAssignmentException;
 use Illuminate\Database\Eloquent\MissingAttributeException;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\LazyLoadingViolationException;
-use Illuminate\Support\Facades\App;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Config;
 use Lehudiya\Severus\Contracts\Configurable;
+use Lehudiya\Severus\Support\Environment;
 use Throwable;
 
 final class StrictModels implements Configurable
@@ -27,7 +28,7 @@ final class StrictModels implements Configurable
     {
         Model::shouldBeStrict();
 
-        if (App::isProduction()) {
+        if (! Environment::isDevelopment()) {
             $this->reportViolations();
         }
     }
@@ -55,7 +56,7 @@ final class StrictModels implements Configurable
     }
 
     /**
-     * Report each violation once per process, because the same one often repeats for every model in a loop.
+     * Report each violation once per hour, because the same one often repeats for every model and request.
      */
     private function reportOnce(string $violation, Throwable $exception): void
     {
@@ -65,6 +66,22 @@ final class StrictModels implements Configurable
 
         $this->reported[$violation] = true;
 
+        if ($this->reportedRecently($violation)) {
+            return;
+        }
+
         report($exception);
+    }
+
+    private function reportedRecently(string $violation): bool
+    {
+        $key = 'severus:violation:'.hash('xxh128', $violation);
+
+        // Report the violation anyway when the cache is unavailable or does not store anything.
+        return rescue(
+            fn (): bool => ! Cache::add($key, value: true, ttl: 3600) && Cache::has($key),
+            rescue: false,
+            report: false,
+        );
     }
 }

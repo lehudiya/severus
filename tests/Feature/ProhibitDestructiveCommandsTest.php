@@ -38,7 +38,25 @@ it('prohibits destructive commands in production', function (string $command): v
     expect(Schema::hasTable('users'))->toBeTrue();
 })->with(['db:wipe', 'migrate:fresh', 'migrate:refresh', 'migrate:reset', 'migrate:rollback']);
 
-it('allows destructive commands outside production', function (string $environment): void {
+it('prohibits destructive commands in environments that may hold real data', function (string $environment, string $configured): void {
+    $this->refreshApplicationUsing(function (Application $app) use ($environment, $configured): void {
+        $app->detectEnvironment(fn (): string => $environment);
+        $app->make('config')->set('app.env', $configured);
+    });
+
+    createUsersTable();
+
+    $this->artisan('db:wipe', ['--force' => true])->assertFailed();
+
+    expect(Schema::hasTable('users'))->toBeTrue();
+})->with([
+    'another name for production'   => ['prod', 'prod'],
+    'staging'                       => ['staging', 'staging'],
+    'production with --env=local'   => ['local', 'production'],
+    'production with --env=testing' => ['testing', 'production'],
+]);
+
+it('allows destructive commands in local and testing environments', function (string $environment): void {
     $this->refreshApplicationUsing(function (Application $app) use ($environment): void {
         $app->detectEnvironment(fn (): string => $environment);
     });
@@ -49,7 +67,7 @@ it('allows destructive commands outside production', function (string $environme
 
     expect(config('severus.prohibit_destructive_commands'))->toBeTrue()
         ->and(Schema::hasTable('users'))->toBeFalse();
-})->with(['local', 'staging', 'testing']);
+})->with(['local', 'testing']);
 
 it('allows destructive commands in production when disabled', function (): void {
     $this->refreshApplicationUsing(function (Application $app): void {

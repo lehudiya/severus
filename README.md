@@ -2,8 +2,8 @@
 
 [![tests](https://github.com/lehudiya/severus/actions/workflows/tests.yml/badge.svg)](https://github.com/lehudiya/severus/actions/workflows/tests.yml)
 
-Severus gives your Laravel application stricter defaults that are safe in
-production and stay out of the way of your tests. It also publishes strict
+Severus gives your Laravel application stricter defaults, so you find mistakes
+while developing and testing. It also publishes strict
 [PHPStan](https://phpstan.org), [Pint](https://laravel.com/docs/pint), and
 [Rector](https://getrector.com) configurations.
 
@@ -19,7 +19,8 @@ composer require lehudiya/severus
 ```
 
 Severus changes how Laravel behaves as soon as it is installed. In an existing
-application, read the [defaults](#defaults) first and run your tests afterwards.
+application, read the [defaults](#defaults) first, especially
+[immutable dates](#immutable-dates), and run your tests before you deploy.
 
 ## Defaults
 
@@ -30,14 +31,14 @@ application, read the [defaults](#defaults) first and run your tests afterwards.
 | [Strict models](#strict-models)                     | Everywhere                | `strict_models`                 | Yes     |
 | [Unguarded models](#unguarded-models)               | Everywhere                | `unguard_models`                | No      |
 | [HTTPS URLs](#https-urls)                           | All but local and testing | `force_https`                   | Yes     |
-| [Strict passwords](#strict-passwords)               | Production                | `strict_passwords`              | Yes     |
-| [Destructive commands](#destructive-commands)       | Production                | `prohibit_destructive_commands` | Yes     |
+| [Strict passwords](#strict-passwords)               | All but local and testing | `strict_passwords`              | Yes     |
+| [Destructive commands](#destructive-commands)       | All but local and testing | `prohibit_destructive_commands` | Yes     |
 | [Asset prefetching](#asset-prefetching)             | Everywhere                | `aggressive_prefetching`        | Yes     |
 | [Stray HTTP requests](#stray-http-requests)         | Testing                   | `prevent_stray_requests`        | Yes     |
 | [Faked sleep](#faked-sleep)                         | Testing                   | `fake_sleep`                    | Yes     |
 
-Environments are based on `APP_ENV`: `production`, `testing`, and `local`. Other
-names, such as `prod`, do not count as production.
+Environments are based on `APP_ENV`. Severus treats every environment except `local`
+and `testing` like production, including `staging` and names such as `prod` or `dev`.
 
 ### Configuration
 
@@ -46,6 +47,13 @@ in `config/severus.php`:
 
 ```bash
 php artisan vendor:publish --tag=severus-config
+```
+
+An option can also depend on the environment. For example, to allow destructive
+commands in staging:
+
+```php
+'prohibit_destructive_commands' => env('APP_ENV') !== 'staging',
 ```
 
 ### Immutable dates
@@ -57,15 +65,20 @@ changing the original:
 ```php
 $date = now();
 
-$date->addDay(); // $date is unchanged
-
-$date = $date->addDay();
+$tomorrow = $date->addDay(); // $date is unchanged
 ```
 
-In an existing application, look for code that relies on dates changing in place,
-and for `Illuminate\Support\Carbon` or `Carbon\Carbon` type declarations.
-`Carbon\CarbonInterface` accepts both kinds of dates. Dates created directly from
-a class, such as `Carbon::now()`, are not affected.
+**This can break an existing application, including in production.** Before you
+deploy, look for:
+
+- Code that relies on dates changing in place, such as `$date->addDay();` on its own
+  line. With recent versions of Carbon, PHP 8.5 raises a warning when the new date is
+  not used, and Laravel turns that warning into an exception. Write
+  `$date = $date->addDay();` instead.
+- `Illuminate\Support\Carbon` or `Carbon\Carbon` type declarations, which reject
+  immutable dates. `Carbon\CarbonInterface` accepts both kinds of dates.
+
+Dates created directly from a class, such as `Carbon::now()`, are not affected.
 
 ### Automatic eager loading
 
@@ -94,10 +107,12 @@ Eloquent throws an exception for mistakes it would otherwise ignore:
 | Mass assigning an attribute that is not fillable | `MassAssignmentException`       |
 | Lazy loading a relationship on a collection      | `LazyLoadingViolationException` |
 
-In production, Severus reports these exceptions to your application's exception
-handler instead of throwing them. Visitors do not see an error page, and you still
-find out about the mistake. To avoid flooding your logs, a mistake that repeats is
-reported once per process. For mass assignment, that means once per model class.
+Outside the `local` and `testing` environments, Severus reports these exceptions to
+your application's exception handler instead of throwing them. Visitors do not see an
+error page, and you still find out about the mistake. To avoid flooding your logs, a
+mistake that repeats is reported at most once an hour. For mass assignment, that means
+once per model class. Severus uses your default cache store to remember what it has
+reported. Without a working cache, mistakes are reported on every request.
 
 As usual in Laravel, mass assigning a model without any fillable attributes throws
 in every environment.
@@ -140,7 +155,7 @@ so `php artisan serve` still works.
 
 ### Strict passwords
 
-In production, Laravel's default
+Outside the `local` and `testing` environments, Laravel's default
 [password rules](https://laravel.com/docs/validation#validating-passwords) require
 at least 12 characters and reject passwords found in known data leaks. They apply
 where your validation uses `Password::defaults()`:
@@ -155,16 +170,18 @@ $request->validate([
 
 To check for leaks, Laravel sends the first five characters of the password's
 SHA-1 hash to [Have I Been Pwned](https://haveibeenpwned.com/Passwords). If the
-service cannot be reached, the password is accepted and the error is reported.
+service cannot be reached, the password is accepted and the error is reported. If the
+service does not respond, this can take up to 30 seconds.
 
 To use your own rules, call `Password::defaults()` in the `boot` method of your
 `AppServiceProvider`.
 
 ### Destructive commands
 
-In production, `db:wipe`, `migrate:fresh`, `migrate:refresh`, `migrate:reset`, and
-`migrate:rollback` do not run, even with `--force`. `migrate` still works. If a
-deployment goes wrong, fix it with a new migration.
+`db:wipe`, `migrate:fresh`, `migrate:refresh`, `migrate:reset`, and `migrate:rollback`
+only run in the `local` and `testing` environments. Adding `--force` or `--env=local`
+does not change that. `migrate` still works everywhere. If a deployment goes wrong, fix
+it with a new migration.
 
 This does not cover other ways to lose data, such as `queue:clear`, your own
 commands, or a migration that drops a table, so keep backups.

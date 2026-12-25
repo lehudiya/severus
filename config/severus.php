@@ -37,8 +37,9 @@ return [
     |
     | When enabled, Eloquent throws an exception when you read a missing
     | attribute, mass assign an attribute that is not fillable, or lazy load a
-    | relationship. In production, the exception is reported instead of thrown.
-    | Automatic eager loading, when enabled, prevents most lazy loading.
+    | relationship. Outside the local and testing environments, the exception
+    | is reported instead of thrown. Automatic eager loading, when enabled,
+    | prevents most lazy loading.
     |
     */
 
@@ -75,9 +76,10 @@ return [
     | Strict Passwords
     |--------------------------------------------------------------------------
     |
-    | When enabled, the default password rules in production require at least
-    | 12 characters and reject passwords found in known data leaks. They apply
-    | wherever your validation rules use Password::defaults().
+    | When enabled, the default password rules require at least 12 characters
+    | and reject passwords found in known data leaks, except in the local and
+    | testing environments. They apply wherever your validation rules use
+    | Password::defaults().
     |
     */
 
@@ -89,8 +91,8 @@ return [
     |--------------------------------------------------------------------------
     |
     | When enabled, Artisan commands that can delete database tables or data,
-    | such as migrate:fresh and db:wipe, do not run in production, even with
-    | the --force option.
+    | such as migrate:fresh and db:wipe, only run in the local and testing
+    | environments, even with the --force option.
     |
     */
 

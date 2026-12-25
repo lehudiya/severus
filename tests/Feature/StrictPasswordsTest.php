@@ -24,13 +24,13 @@ function passwordIsAccepted(string $password): bool
     return Validator::make(['password' => $password], ['password' => Password::defaults()])->passes();
 }
 
-it('requires long passwords that are not leaked in production', function (string $password, bool $accepted): void {
-    $this->refreshApplicationUsing(function (Application $app): void {
-        $app->detectEnvironment(fn (): string => 'production');
+it('requires long passwords that are not leaked', function (string $environment, string $password, bool $accepted): void {
+    $this->refreshApplicationUsing(function (Application $app) use ($environment): void {
+        $app->detectEnvironment(fn (): string => $environment);
     });
 
     expect(passwordIsAccepted($password))->toBe($accepted);
-})->with([
+})->with(['production', 'prod', 'staging'])->with([
     '11 characters' => ['elevenchars', false],
     '12 characters' => ['twelve-chars', true],
     'leaked'        => ['leaked-password', false],
@@ -48,7 +48,6 @@ it('keeps the default rules', function (string $environment, bool $strict): void
     Http::assertNothingSent();
 })->with([
     'in local'      => ['local', true],
-    'in staging'    => ['staging', true],
     'in testing'    => ['testing', true],
     'when disabled' => ['production', false],
 ]);

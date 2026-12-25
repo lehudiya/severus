@@ -10,7 +10,9 @@ use Illuminate\Database\LazyLoadingViolationException;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Exceptions;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 use Lehudiya\Severus\Tests\Fixtures\Category;
 
 beforeEach(function (): void {
@@ -66,11 +68,11 @@ it('throws on lazy loading when automatic eager loading is disabled', function (
     Category::query()->whereNotNull('parent_id')->get()->firstOrFail()->getRelationValue('parent');
 })->throws(LazyLoadingViolationException::class);
 
-it('reports violations once instead of throwing in production', function (): void {
+it('reports violations once instead of throwing', function (string $environment): void {
     Model::automaticallyEagerLoadRelationships(value: false);
 
-    $this->refreshApplicationUsing(function (Application $app): void {
-        $app->detectEnvironment(fn (): string => 'production');
+    $this->refreshApplicationUsing(function (Application $app) use ($environment): void {
+        $app->detectEnvironment(fn (): string => $environment);
         $app->make('config')->set('severus.automatic_eager_loading', value: false);
     });
 
@@ -94,7 +96,50 @@ it('reports violations once instead of throwing in production', function (): voi
     Exceptions::assertReported(MissingAttributeException::class);
     Exceptions::assertReported(LazyLoadingViolationException::class);
     Exceptions::assertReported(MassAssignmentException::class);
+})->with(['production', 'prod', 'staging']);
+
+it('reports a violation again only after an hour', function (): void {
+    $directory = sys_get_temp_dir().'/severus-'.Str::random(16);
+
+    // Each request in production starts with a new application, but shares the cache.
+    $reportsInNewRequest = function () use ($directory): int {
+        $this->refreshApplicationUsing(function (Application $app) use ($directory): void {
+            $app->detectEnvironment(fn (): string => 'production');
+            $app->make('config')->set(['cache.default' => 'file', 'cache.stores.file.path' => $directory]);
+        });
+
+        $exceptions = Exceptions::fake();
+
+        modelWithFillableName()->fill(['name' => 'Severus', 'typo' => true]);
+
+        return count($exceptions->reported());
+    };
+
+    try {
+        expect($reportsInNewRequest())->toBe(1)
+            ->and($reportsInNewRequest())->toBe(0);
+
+        $this->travel(61)->minutes();
+
+        expect($reportsInNewRequest())->toBe(1);
+    } finally {
+        File::deleteDirectory($directory);
+    }
 });
+
+it('still reports violations when the cache cannot be used', function (string $store): void {
+    $this->refreshApplicationUsing(function (Application $app) use ($store): void {
+        $app->detectEnvironment(fn (): string => 'production');
+        $app->make('config')->set(['cache.default' => $store, 'cache.stores.nothing' => ['driver' => 'null']]);
+    });
+
+    Exceptions::fake();
+
+    modelWithFillableName()->fill(['name' => 'Severus', 'typo' => true]);
+
+    Exceptions::assertReportedCount(1);
+    Exceptions::assertReported(MassAssignmentException::class);
+})->with(['missing', 'nothing']);
 
 it('still throws in production when a model has no fillable attributes', function (): void {
     $this->refreshApplicationUsing(function (Application $app): void {
