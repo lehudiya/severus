@@ -14,16 +14,9 @@ configurations.
 
 ## Installation
 
-Severus is not on Packagist yet, so add its GitHub repository to your application
-first:
-
 ```bash
-composer config repositories.severus vcs https://github.com/lehudiya/severus
-composer require lehudiya/severus:dev-main
+composer require lehudiya/severus
 ```
-
-There are no tagged releases yet. This installs the latest commit, and your
-`composer.lock` keeps that commit until you update.
 
 Severus changes how Laravel behaves as soon as it is installed. In an existing
 application, read the [defaults](#defaults) first and run your tests afterwards.
