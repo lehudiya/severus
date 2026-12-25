@@ -72,6 +72,19 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Strict Passwords
+    |--------------------------------------------------------------------------
+    |
+    | When enabled, the default password rules in production require at least
+    | 12 characters and reject passwords found in known data leaks. They apply
+    | wherever your validation rules use Password::defaults().
+    |
+    */
+
+    'strict_passwords' => true,
+
+    /*
+    |--------------------------------------------------------------------------
     | Prohibit Destructive Commands
     |--------------------------------------------------------------------------
     |

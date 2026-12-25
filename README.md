@@ -127,6 +127,33 @@ If an environment such as staging does not support HTTPS, publish the
 configuration file as shown above and set `force_https` to `false` in
 `config/severus.php`.
 
+### Password rules
+
+In production, Severus changes Laravel's default
+[password rules](https://laravel.com/docs/validation#validating-passwords) to
+require at least 12 characters and reject passwords found in known data leaks.
+Other environments keep Laravel's default of 8 characters.
+
+The rules only apply where your validation uses `Password::defaults()`:
+
+```php
+use Illuminate\Validation\Rules\Password;
+
+$request->validate([
+    'password' => ['required', 'confirmed', Password::defaults()],
+]);
+```
+
+They do not affect existing passwords until users change them.
+
+To check for leaks, Laravel sends the first five characters of the password's
+SHA-1 hash to [Have I Been Pwned](https://haveibeenpwned.com/Passwords). If the
+service cannot be reached, the password is accepted and the error is reported.
+
+To use your own rules, call `Password::defaults()` in the `boot` method of your
+`AppServiceProvider`. To keep Laravel's rules, publish the configuration file as
+shown above and set `strict_passwords` to `false` in `config/severus.php`.
+
 ### Destructive commands
 
 When `APP_ENV` is `production`, Severus stops these Artisan commands from running,
