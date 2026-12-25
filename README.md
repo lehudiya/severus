@@ -248,8 +248,9 @@ exits with a non-zero status. Both commands accept the same options:
 ### Pint
 
 Some rules can change how your code behaves, such as `declare_strict_types`,
-`final_class`, and `date_time_immutable`. Preview the changes with
-`vendor/bin/pint --test` and run your tests after applying them.
+`final_class`, `date_time_immutable`, and `strict_comparison`. For example,
+`strict_comparison` turns `==` into `===`, so `'1' == 1` is no longer true. Preview
+the changes with `vendor/bin/pint --test` and run your tests after applying them.
 
 Instead of publishing the file, you can extend it and receive changes when you
 update Severus:

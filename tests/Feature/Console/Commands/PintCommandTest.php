@@ -32,6 +32,7 @@ it('publishes a strict pint configuration', function (): void {
         ->rules->toMatchArray([
             'declare_strict_types' => true,
             'final_class'          => true,
+            'strict_comparison'    => true,
         ]);
 });
 

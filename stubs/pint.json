@@ -86,6 +86,7 @@
         },
         "phpdoc_summary": true,
         "protected_to_private": true,
-        "single_trait_insert_per_statement": true
+        "single_trait_insert_per_statement": true,
+        "strict_comparison": true
     }
 }
