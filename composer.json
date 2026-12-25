@@ -2,6 +2,13 @@
     "$schema": "https://getcomposer.org/schema.json",
     "name": "lehudiya/severus",
     "description": "Stricter defaults for your Laravel applications.",
+    "keywords": [
+        "laravel",
+        "strict",
+        "defaults",
+        "pint",
+        "rector"
+    ],
     "homepage": "https://github.com/lehudiya/severus",
     "license": "MIT",
     "authors": [
@@ -11,16 +18,15 @@
             "role": "Developer"
         }
     ],
+    "support": {
+        "issues": "https://github.com/lehudiya/severus/issues",
+        "source": "https://github.com/lehudiya/severus"
+    },
     "minimum-stability": "stable",
     "prefer-stable": true,
     "require": {
         "php": "^8.5",
-        "illuminate/console": "^13.0",
-        "illuminate/database": "^13.0",
-        "illuminate/filesystem": "^13.0",
-        "illuminate/http": "^13.0",
-        "illuminate/support": "^13.0",
-        "illuminate/validation": "^13.0",
+        "laravel/framework": "^13.0",
         "nesbot/carbon": "^3.8.4"
     },
     "require-dev": {

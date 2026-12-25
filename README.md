@@ -1,6 +1,11 @@
 # Severus
 
-Severus provides stricter defaults for your Laravel applications.
+[![tests](https://github.com/lehudiya/severus/actions/workflows/tests.yml/badge.svg)](https://github.com/lehudiya/severus/actions/workflows/tests.yml)
+
+Severus gives your Laravel application stricter defaults that are safe in
+production and stay out of the way of your tests. It also publishes strict
+[Pint](https://laravel.com/docs/pint) and [Rector](https://getrector.com)
+configurations.
 
 ## Requirements
 
@@ -9,17 +14,52 @@ Severus provides stricter defaults for your Laravel applications.
 
 ## Installation
 
+Severus is not on Packagist yet, so add its GitHub repository to your application
+first:
+
 ```bash
-composer require lehudiya/severus
+composer config repositories.severus vcs https://github.com/lehudiya/severus
+composer require lehudiya/severus:dev-main
 ```
 
-## Usage
+There are no tagged releases yet. This installs the latest commit, and your
+`composer.lock` keeps that commit until you update.
+
+Severus changes how Laravel behaves as soon as it is installed. In an existing
+application, read the [defaults](#defaults) first and run your tests afterwards.
+
+## Defaults
+
+| Default                                             | Applies in                | Option                          | Enabled |
+| --------------------------------------------------- | ------------------------- | ------------------------------- | ------- |
+| [Immutable dates](#immutable-dates)                 | Everywhere                | `immutable_dates`               | Yes     |
+| [Automatic eager loading](#automatic-eager-loading) | Everywhere                | `automatic_eager_loading`       | Yes     |
+| [Strict models](#strict-models)                     | Everywhere                | `strict_models`                 | Yes     |
+| [Unguarded models](#unguarded-models)               | Everywhere                | `unguard_models`                | No      |
+| [HTTPS URLs](#https-urls)                           | All but local and testing | `force_https`                   | Yes     |
+| [Strict passwords](#strict-passwords)               | Production                | `strict_passwords`              | Yes     |
+| [Destructive commands](#destructive-commands)       | Production                | `prohibit_destructive_commands` | Yes     |
+| [Asset prefetching](#asset-prefetching)             | Everywhere                | `aggressive_prefetching`        | Yes     |
+| [Stray HTTP requests](#stray-http-requests)         | Testing                   | `prevent_stray_requests`        | Yes     |
+| [Faked sleep](#faked-sleep)                         | Testing                   | `fake_sleep`                    | Yes     |
+
+Environments are based on `APP_ENV`: `production`, `testing`, and `local`. Other
+names, such as `prod`, do not count as production.
+
+### Configuration
+
+To turn a default on or off, publish the configuration file and change its option
+in `config/severus.php`:
+
+```bash
+php artisan vendor:publish --tag=severus-config
+```
 
 ### Immutable dates
 
-Severus makes Laravel create `CarbonImmutable` dates. This applies to `now()`,
-`today()`, the `Date` facade, and Eloquent date casts. Methods such as `addDay()`
-return a new date instead of changing the original, so assign the result:
+`now()`, `today()`, the `Date` facade, and Eloquent date casts return
+`CarbonImmutable` dates. Methods such as `addDay()` return a new date instead of
+changing the original:
 
 ```php
 $date = now();
@@ -29,26 +69,16 @@ $date->addDay(); // $date is unchanged
 $date = $date->addDay();
 ```
 
-Before adding Severus to an existing application, look for code that relies on
-dates changing in place, and for `Illuminate\Support\Carbon` or `Carbon\Carbon`
-type declarations. `Carbon\CarbonInterface` accepts both mutable and immutable
-dates. Dates created directly from a class, such as `Carbon::now()`, are not
-affected.
-
-To keep Laravel's default dates, publish the configuration file and set
-`immutable_dates` to `false` in `config/severus.php`:
-
-```bash
-php artisan vendor:publish --tag=severus-config
-```
+In an existing application, look for code that relies on dates changing in place,
+and for `Illuminate\Support\Carbon` or `Carbon\Carbon` type declarations.
+`Carbon\CarbonInterface` accepts both kinds of dates. Dates created directly from
+a class, such as `Carbon::now()`, are not affected.
 
 ### Automatic eager loading
 
-Severus turns on Laravel's
-[automatic eager loading](https://laravel.com/docs/eloquent-relationships#automatic-eager-loading).
-When you access a relationship on one model of a collection, Laravel loads it for
-every model in that collection, so you avoid most N+1 queries without calling
-`with()`:
+When you access a relationship on one model of a collection, Laravel
+[loads it for every model](https://laravel.com/docs/eloquent-relationships#automatic-eager-loading)
+in that collection. This avoids most N+1 queries without calling `with()`:
 
 ```php
 $books = Book::all();
@@ -58,17 +88,12 @@ foreach ($books as $book) {
 }
 ```
 
-Relationships listed in a model's `$with` property are still loaded with the
-model, as usual. Calling the relationship method, such as `$book->author()->first()`,
-still runs a query each time.
-
-To turn it off, publish the configuration file as shown above and set
-`automatic_eager_loading` to `false` in `config/severus.php`.
+Calling the relationship method, such as `$book->author()->first()`, still runs a
+query each time.
 
 ### Strict models
 
-Outside production, Severus makes Eloquent throw an exception for mistakes it
-would otherwise ignore:
+Eloquent throws an exception for mistakes it would otherwise ignore:
 
 | Mistake                                          | Exception                       |
 | ------------------------------------------------ | ------------------------------- |
@@ -76,31 +101,29 @@ would otherwise ignore:
 | Mass assigning an attribute that is not fillable | `MassAssignmentException`       |
 | Lazy loading a relationship on a collection      | `LazyLoadingViolationException` |
 
-In production, Laravel keeps its default behavior, so a missed case does not
-become an error page.
+In production, Severus reports these exceptions to your application's exception
+handler instead of throwing them. Visitors do not see an error page, and you still
+find out about the mistake. To avoid flooding your logs, a mistake that repeats is
+reported once per process. For mass assignment, that means once per model class.
 
-Lazy loading is rarely blocked by default, because automatic eager loading loads
-the relationship for the whole collection instead. To block it, set
-`automatic_eager_loading` to `false` and load relationships with `with()` or
-`load()`.
+As usual in Laravel, mass assigning a model without any fillable attributes throws
+in every environment.
 
-Setting an attribute directly, such as `$user->typo = 'value'`, does not throw.
-If you turn on `unguard_models`, every attribute is fillable, so mass assignment
-does not throw either.
+- Lazy loading is rarely blocked, because automatic eager loading loads the
+  relationship first. To block it, set `automatic_eager_loading` to `false`.
+- Setting an attribute directly, such as `$user->typo = 'value'`, is not checked.
+- With `unguard_models` turned on, mass assignment is not checked.
 
-To turn it off, publish the configuration file as shown above and set
-`strict_models` to `false` in `config/severus.php`.
+To handle the exceptions differently, call methods such as
+`Model::handleMissingAttributeViolationUsing()` in the `boot` method of your
+`AppServiceProvider`.
 
 ### Unguarded models
 
-Severus can turn off Laravel's
+This is off by default. When turned on, it disables
 [mass assignment protection](https://laravel.com/docs/eloquent#mass-assignment)
-for every model, so you do not have to define `$fillable`. This is off by
-default. To turn it on, publish the configuration file as shown above and set
-`unguard_models` to `true` in `config/severus.php`.
-
-Laravel then also ignores any `$fillable` and `$guarded` your models define, so
-only pass validated input to methods such as `create()`, `fill()`, and `update()`:
+for every model, including models that define `$fillable` or `$guarded`. Only pass
+validated input to methods such as `create()`, `fill()`, and `update()`:
 
 ```php
 User::create($request->validated()); // Not $request->all()
@@ -111,30 +134,23 @@ Use the same value in every environment. If you turn it on only locally, a missi
 
 ### HTTPS URLs
 
-Severus makes Laravel generate `https://` URLs with helpers such as `url()`,
-`route()`, and `asset()`. In the `local` and `testing` environments, URLs keep the
-scheme of the current request, so `php artisan serve` still works.
+Helpers such as `url()`, `route()`, and `asset()` generate `https://` URLs. In the
+`local` and `testing` environments, URLs keep the scheme of the current request,
+so `php artisan serve` still works.
 
-This only changes the URLs Laravel generates. It does not redirect incoming HTTP
-requests, so also set up an HTTP to HTTPS redirect on your web server or load
-balancer.
+- This does not redirect incoming HTTP requests. Set up a redirect on your web
+  server or load balancer.
+- If a proxy or load balancer handles HTTPS, configure
+  [trusted proxies](https://laravel.com/docs/requests#configuring-trusted-proxies).
+  Otherwise, Laravel rejects signed URLs.
+- If an environment such as staging does not support HTTPS, turn this off there.
 
-If a proxy or load balancer handles HTTPS for your application, configure
-[trusted proxies](https://laravel.com/docs/requests#configuring-trusted-proxies).
-Otherwise, Laravel sees the requests as HTTP and rejects signed URLs.
+### Strict passwords
 
-If an environment such as staging does not support HTTPS, publish the
-configuration file as shown above and set `force_https` to `false` in
-`config/severus.php`.
-
-### Password rules
-
-In production, Severus changes Laravel's default
-[password rules](https://laravel.com/docs/validation#validating-passwords) to
-require at least 12 characters and reject passwords found in known data leaks.
-Other environments keep Laravel's default of 8 characters.
-
-The rules only apply where your validation uses `Password::defaults()`:
+In production, Laravel's default
+[password rules](https://laravel.com/docs/validation#validating-passwords) require
+at least 12 characters and reject passwords found in known data leaks. They apply
+where your validation uses `Password::defaults()`:
 
 ```php
 use Illuminate\Validation\Rules\Password;
@@ -144,64 +160,39 @@ $request->validate([
 ]);
 ```
 
-They do not affect existing passwords until users change them.
-
 To check for leaks, Laravel sends the first five characters of the password's
 SHA-1 hash to [Have I Been Pwned](https://haveibeenpwned.com/Passwords). If the
 service cannot be reached, the password is accepted and the error is reported.
 
 To use your own rules, call `Password::defaults()` in the `boot` method of your
-`AppServiceProvider`. To keep Laravel's rules, publish the configuration file as
-shown above and set `strict_passwords` to `false` in `config/severus.php`.
+`AppServiceProvider`.
 
 ### Destructive commands
 
-When `APP_ENV` is `production`, Severus stops these Artisan commands from running,
-even with `--force`:
-
-- `db:wipe`
-- `migrate:fresh`
-- `migrate:refresh`
-- `migrate:reset`
-- `migrate:rollback`
-
-`migrate` still works, so you can deploy as usual. If a deployment goes wrong, fix
-it with a new migration, because `migrate:rollback` is not available.
+In production, `db:wipe`, `migrate:fresh`, `migrate:refresh`, `migrate:reset`, and
+`migrate:rollback` do not run, even with `--force`. `migrate` still works. If a
+deployment goes wrong, fix it with a new migration.
 
 This does not cover other ways to lose data, such as `queue:clear`, your own
-commands, a migration that drops a table, or queries run in `tinker`, so keep
-backups.
+commands, or a migration that drops a table, so keep backups.
 
-To turn it off, publish the configuration file as shown above and set
-`prohibit_destructive_commands` to `false` in `config/severus.php`.
+### Asset prefetching
 
-### Vite asset prefetching
+Once the first page has loaded, the browser
+[downloads all your code-split Vite assets](https://laravel.com/docs/vite#asset-prefetching)
+in the background, so later pages open faster. This only affects assets loaded
+with a dynamic `import()`.
 
-Severus turns on Laravel's aggressive
-[asset prefetching](https://laravel.com/docs/vite#asset-prefetching). Once the
-first page has loaded, the browser downloads all your code-split Vite assets in
-the background, so later pages open faster. It does not speed up the first page,
-and it has no effect on assets that are not loaded with a dynamic `import()`.
-
-Visitors also download assets for pages they may never open. If your application
-has many or large assets, load a few at a time instead by calling this in the
-`boot` method of your `AppServiceProvider`:
-
-```php
-Vite::prefetch(concurrency: 3);
-```
-
-Prefetching adds an inline script to the page. If you use a Content Security
-Policy, call `Vite::useCspNonce()` so that the browser allows it.
-
-To turn it off, publish the configuration file as shown above and set
-`aggressive_prefetching` to `false` in `config/severus.php`.
+- Visitors also download assets for pages they may never open. If your assets are
+  large, load a few at a time by calling `Vite::prefetch(concurrency: 3)` in the
+  `boot` method of your `AppServiceProvider`.
+- This adds an inline script to the page. If you use a Content Security Policy,
+  call `Vite::useCspNonce()`.
 
 ### Stray HTTP requests
 
-While your tests run, Severus makes Laravel's `Http` facade throw an
-`Illuminate\Http\Client\StrayRequestException` for any request that is not faked,
-so a test cannot call a real service by accident. Fake the requests a test needs:
+In tests, the `Http` facade throws a `StrayRequestException` for any request that
+is not faked, so a test cannot call a real service by accident:
 
 ```php
 Http::fake([
@@ -215,19 +206,12 @@ To let a test reach specific URLs, allow them:
 Http::allowStrayRequests(['http://localhost:9200/*']);
 ```
 
-This only applies when `APP_ENV` is `testing`; other environments are never
-affected. It covers Laravel's HTTP client, not requests made directly with Guzzle
-or cURL. In an existing application, tests that make real requests will start to
-fail.
-
-To turn it off, publish the configuration file as shown above and set
-`prevent_stray_requests` to `false` in `config/severus.php`.
+Requests made directly with Guzzle or cURL are not covered.
 
 ### Faked sleep
 
-While your tests run, Severus fakes Laravel's `Sleep` class, so code that sleeps
-does not slow them down. This includes Laravel features that use `Sleep`, such as
-`retry()`. You can assert on sleeps without calling `Sleep::fake()` first:
+In tests, Laravel's `Sleep` class records sleeps instead of pausing. This includes
+Laravel features that use it, such as `retry()`:
 
 ```php
 Sleep::for(5)->seconds();
@@ -235,7 +219,8 @@ Sleep::for(5)->seconds();
 Sleep::assertSleptTimes(1);
 ```
 
-To sleep for real in a test, call `Sleep::fake(false)`.
+To sleep for real in a test, call `Sleep::fake(false)`. PHP's own `sleep()` and
+`usleep()` functions are not covered.
 
 Code that sleeps in a loop until some time has passed, such as waiting for a held
 lock with `Cache::lock(...)->block(10)`, repeats without pausing and can run out
@@ -245,47 +230,40 @@ of memory. In those tests, make each sleep move Laravel's clock forward:
 Sleep::fake(syncWithCarbon: true);
 ```
 
-This only applies when `APP_ENV` is `testing`. It does not cover PHP's own
-`sleep()` and `usleep()` functions.
+## Commands
 
-To turn it off, publish the configuration file as shown above and set
-`fake_sleep` to `false` in `config/severus.php`.
+| Command                      | Publishes    |
+| ---------------------------- | ------------ |
+| `php artisan severus:pint`   | `pint.json`  |
+| `php artisan severus:rector` | `rector.php` |
 
-### Pint configuration
+If the file already exists, the command asks before overwriting it. If you decline,
+or it runs with `--no-interaction`, the file is left unchanged and the command
+exits with a non-zero status. Both commands accept the same options:
 
-Publish a strict [Laravel Pint](https://laravel.com/docs/pint) configuration to
-`pint.json` in your application's root directory:
+- `--force` overwrites the existing file without asking.
+- `--backup` first copies the existing file, for example to `pint.json.backup`.
+  Earlier backups are never overwritten; later ones are numbered.
 
-```bash
-php artisan severus:pint
-```
-
-If `pint.json` already exists, the command asks before overwriting it. If you
-decline, or it runs with `--no-interaction`, the file is left unchanged and the
-command exits with a non-zero status.
-
-| Option     | Behavior                                                              |
-| ---------- | --------------------------------------------------------------------- |
-| `--force`  | Overwrites the existing file without asking.                          |
-| `--backup` | Copies the existing file to `pint.json.backup` before overwriting it. |
-
-Combine both options to back up and overwrite without a prompt.
-
-Earlier backups are never overwritten; later ones are numbered, such as
-`pint.json.backup.1`.
+### Pint
 
 Some rules can change how your code behaves, such as `declare_strict_types`,
 `final_class`, and `date_time_immutable`. Preview the changes with
 `vendor/bin/pint --test` and run your tests after applying them.
 
-### Rector configuration
+Instead of publishing the file, you can extend it and receive changes when you
+update Severus:
 
-Publish a strict [Rector](https://getrector.com/documentation) configuration to
-`rector.php` in your application's root directory:
-
-```bash
-php artisan severus:rector
+```json
+{
+    "extend": "vendor/lehudiya/severus/stubs/pint.json",
+    "rules": {
+        "final_class": false
+    }
+}
 ```
+
+### Rector
 
 The configuration requires Rector 2.9.4 or later, which Severus does not install:
 
@@ -296,20 +274,13 @@ composer require rector/rector --dev
 Rector's cache is stored in `tmp/rector`, so add `/tmp` to your application's
 `.gitignore`.
 
-If `rector.php` already exists, the command asks before overwriting it. If you
-decline, or it runs with `--no-interaction`, the file is left unchanged and the
-command exits with a non-zero status.
+Some rules can change how your code behaves. Preview the changes with
+`vendor/bin/rector --dry-run` and run your tests after applying them.
 
-| Option     | Behavior                                                               |
-| ---------- | ---------------------------------------------------------------------- |
-| `--force`  | Overwrites the existing file without asking.                           |
-| `--backup` | Copies the existing file to `rector.php.backup` before overwriting it. |
+## Contributing
 
-Combine both options to back up and overwrite without a prompt.
+See [CONTRIBUTING.md](CONTRIBUTING.md).
 
-Earlier backups are never overwritten; later ones are numbered, such as
-`rector.php.backup.1`.
+## License
 
-Rector rewrites your code, and some rules can change how it behaves. Preview the
-changes with `vendor/bin/rector --dry-run` and run your tests after applying
-them.
+Severus is open-source software licensed under the [MIT license](LICENSE.md).
