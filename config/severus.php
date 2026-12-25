@@ -11,11 +11,12 @@ return [
     |
     | When enabled, now(), today(), the Date facade, and Eloquent date casts
     | return CarbonImmutable instances. Methods such as addDay() then return
-    | a new date and leave the original date unchanged.
+    | a new date and leave the original date unchanged. Check existing code
+    | first, because code that changes dates in place can throw exceptions.
     |
     */
 
-    'immutable_dates' => true,
+    'immutable_dates' => false,
 
     /*
     |--------------------------------------------------------------------------

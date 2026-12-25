@@ -5,16 +5,29 @@ declare(strict_types=1);
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Foundation\Application;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\ServiceProvider;
 use Lehudiya\Severus\SeverusServiceProvider;
 
+beforeEach(function (): void {
+    // The date class is static, so it outlives the application that set it.
+    Date::useDefault();
+});
+
 afterEach(function (): void {
     Date::useDefault();
 });
 
-it('creates immutable dates by default', function (Closure $create): void {
+function enableImmutableDates(Application $app): void
+{
+    $app->make('config')->set('severus.immutable_dates', value: true);
+}
+
+it('creates immutable dates when enabled', function (Closure $create): void {
+    $this->refreshApplicationUsing(enableImmutableDates(...));
+
     $date = $create();
     $original = $date->toIso8601String();
 
@@ -27,7 +40,9 @@ it('creates immutable dates by default', function (Closure $create): void {
     'date facade'  => [fn (): CarbonInterface => Date::parse('2026-01-31 12:00:00')],
 ]);
 
-it('casts eloquent dates to immutable dates', function (): void {
+it('casts eloquent dates to immutable dates when enabled', function (): void {
+    $this->refreshApplicationUsing(enableImmutableDates(...));
+
     $model = new class extends Model
     {
         protected function casts(): array
@@ -43,12 +58,8 @@ it('casts eloquent dates to immutable dates', function (): void {
         ->toDateTimeString()->toBe('2026-01-31 12:00:00');
 });
 
-it('leaves dates mutable when disabled', function (): void {
-    Date::useDefault();
-
-    config()->set('severus.immutable_dates', value: false);
-
-    $this->app->register(SeverusServiceProvider::class, force: true);
+it('leaves dates mutable by default', function (): void {
+    $this->refreshApplication();
 
     expect(now())->toBeInstanceOf(Carbon::class);
 });

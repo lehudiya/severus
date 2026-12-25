@@ -19,14 +19,14 @@ composer require lehudiya/severus
 ```
 
 Severus changes how Laravel behaves as soon as it is installed. In an existing
-application, read the [defaults](#defaults) first, especially
-[immutable dates](#immutable-dates), and run your tests before you deploy.
+application, read the [defaults](#defaults) first and run your tests before you
+deploy.
 
 ## Defaults
 
 | Default                                             | Applies in                | Option                          | Enabled |
 | --------------------------------------------------- | ------------------------- | ------------------------------- | ------- |
-| [Immutable dates](#immutable-dates)                 | Everywhere                | `immutable_dates`               | Yes     |
+| [Immutable dates](#immutable-dates)                 | Everywhere                | `immutable_dates`               | No      |
 | [Automatic eager loading](#automatic-eager-loading) | Everywhere                | `automatic_eager_loading`       | Yes     |
 | [Strict models](#strict-models)                     | Everywhere                | `strict_models`                 | Yes     |
 | [Unguarded models](#unguarded-models)               | Everywhere                | `unguard_models`                | No      |
@@ -58,9 +58,9 @@ commands in staging:
 
 ### Immutable dates
 
-`now()`, `today()`, the `Date` facade, and Eloquent date casts return
-`CarbonImmutable` dates. Methods such as `addDay()` return a new date instead of
-changing the original:
+This is off by default. When turned on, `now()`, `today()`, the `Date` facade, and
+Eloquent date casts return `CarbonImmutable` dates. Methods such as `addDay()` return
+a new date instead of changing the original:
 
 ```php
 $date = now();
@@ -68,8 +68,8 @@ $date = now();
 $tomorrow = $date->addDay(); // $date is unchanged
 ```
 
-**This can break an existing application, including in production.** Before you
-deploy, look for:
+It is a good choice for a new application. **In an existing application, it can break
+code, including in production.** Before you turn it on, look for:
 
 - Code that relies on dates changing in place, such as `$date->addDay();` on its own
   line. With recent versions of Carbon, PHP 8.5 raises a warning when the new date is
