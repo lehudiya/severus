@@ -29,6 +29,7 @@ it('publishes a strict pint configuration', function (): void {
 
     expect(File::json($this->config))
         ->preset->toBe('laravel')
+        ->exclude->toBe(['tmp'])
         ->rules->toMatchArray([
             'declare_strict_types' => true,
             'final_class'          => true,
