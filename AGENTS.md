@@ -13,9 +13,9 @@ This repository is a Laravel package. Keep the package focused, idiomatic, and e
 ## Quick Commands
 
 - Full validation: `composer test`
-- Formatting check: `composer run test:lint`
-- Static analysis: `composer run test:types`
-- Pest tests: `composer run test:suite`
+- Formatting check: `composer test:lint`
+- Static analysis: `composer test:types`
+- Pest tests: `composer test:suite`
 
 ## Project Rules
 
