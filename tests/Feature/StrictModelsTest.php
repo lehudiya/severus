@@ -9,8 +9,16 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\LazyLoadingViolationException;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Application;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Schema;
 use Lehudiya\Severus\Tests\Fixtures\Category;
+
+beforeEach(function (): void {
+    // Model settings are static, so they outlive the application that set them.
+    Model::handleMissingAttributeViolationUsing(callback: null);
+    Model::handleLazyLoadingViolationUsing(callback: null);
+    Model::handleDiscardedAttributeViolationUsing(callback: null);
+});
 
 /**
  * Create two categories that share a parent.
@@ -47,7 +55,6 @@ it('throws when an attribute that is not fillable is mass assigned', function ()
 })->throws(MassAssignmentException::class);
 
 it('throws on lazy loading when automatic eager loading is disabled', function (): void {
-    // The setting is static, so it outlives the application that enabled it.
     Model::automaticallyEagerLoadRelationships(value: false);
 
     $this->refreshApplicationUsing(function (Application $app): void {
@@ -59,13 +66,51 @@ it('throws on lazy loading when automatic eager loading is disabled', function (
     Category::query()->whereNotNull('parent_id')->get()->firstOrFail()->getRelationValue('parent');
 })->throws(LazyLoadingViolationException::class);
 
-it('keeps the default model behavior', function (string $environment, bool $strict): void {
-    // The setting is static, so it outlives the application that enabled it.
+it('reports violations once instead of throwing in production', function (): void {
+    Model::automaticallyEagerLoadRelationships(value: false);
+
+    $this->refreshApplicationUsing(function (Application $app): void {
+        $app->detectEnvironment(fn (): string => 'production');
+        $app->make('config')->set('severus.automatic_eager_loading', value: false);
+    });
+
+    Exceptions::fake();
+
+    createSiblingCategories();
+
+    foreach (Category::query()->select('id')->get() as $category) {
+        expect($category->getAttribute('parent_id'))->toBeNull();
+    }
+
+    foreach (Category::query()->whereNotNull('parent_id')->get() as $category) {
+        expect($category->getRelationValue('parent'))->toBeInstanceOf(Category::class);
+    }
+
+    foreach (['typo', 'other'] as $key) {
+        expect(modelWithFillableName()->fill(['name' => 'Severus', $key => true])->getAttributes())->toBe(['name' => 'Severus']);
+    }
+
+    Exceptions::assertReportedCount(3);
+    Exceptions::assertReported(MissingAttributeException::class);
+    Exceptions::assertReported(LazyLoadingViolationException::class);
+    Exceptions::assertReported(MassAssignmentException::class);
+});
+
+it('still throws in production when a model has no fillable attributes', function (): void {
+    $this->refreshApplicationUsing(function (Application $app): void {
+        $app->detectEnvironment(fn (): string => 'production');
+    });
+
+    $model = new class extends Model {};
+
+    $model->fill(['name' => 'Severus']);
+})->throws(MassAssignmentException::class);
+
+it('keeps the default model behavior when disabled', function (): void {
     Model::shouldBeStrict(shouldBeStrict: false);
 
-    $this->refreshApplicationUsing(function (Application $app) use ($environment, $strict): void {
-        $app->detectEnvironment(fn (): string => $environment);
-        $app->make('config')->set('severus.strict_models', $strict);
+    $this->refreshApplicationUsing(function (Application $app): void {
+        $app->make('config')->set('severus.strict_models', value: false);
     });
 
     createSiblingCategories();
@@ -73,7 +118,4 @@ it('keeps the default model behavior', function (string $environment, bool $stri
     expect(Category::query()->select('id')->firstOrFail()->getAttribute('parent_id'))->toBeNull()
         ->and(modelWithFillableName()->fill(['name' => 'Severus', 'typo' => true])->getAttributes())->toBe(['name' => 'Severus'])
         ->and(Model::preventsLazyLoading())->toBeFalse();
-})->with([
-    'in production' => ['production', true],
-    'when disabled' => ['testing', false],
-]);
+});
