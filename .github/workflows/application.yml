@@ -1,0 +1,131 @@
+name: application
+
+on:
+  push:
+    branches:
+      - main
+      - '*.x'
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  application:
+    name: new Laravel app in ${{ matrix.environment }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    strategy:
+      fail-fast: false
+      matrix:
+        environment: [production, prod, staging, local]
+
+    env:
+      SERVER_PORT: 8000
+
+    defaults:
+      run:
+        working-directory: app
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: severus
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
+        with:
+          php-version: '8.5'
+          extensions: dom, curl, libxml, mbstring, zip, fileinfo, sqlite, pdo_sqlite, bcmath, intl
+          tools: composer:v2
+          coverage: none
+
+      - name: Create a Laravel app
+        working-directory: .
+        run: composer create-project laravel/laravel app "^13.0" --prefer-dist --no-interaction --no-progress
+
+      - name: Install Severus
+        run: |
+          composer config repositories.severus '{"type": "path", "url": "../severus", "options": {"symlink": false, "versions": {"lehudiya/severus": "dev-ci"}}}'
+          composer require lehudiya/severus:dev-ci --no-interaction --no-progress
+
+      - name: Add pages to test
+        run: |
+          cat >> routes/web.php <<'PHP'
+
+          Route::get('/missing-attribute', fn () => 'name: '.App\Models\User::query()->select('id')->firstOrFail()->name);
+          Route::get('/changed-date', function () {
+              $date = now();
+              $date->addDay();
+
+              return 'ok';
+          });
+          Route::get('/url', fn () => url('/'));
+          Route::get('/password', fn () => validator(
+              ['password' => 'ten-chars!'],
+              ['password' => Illuminate\Validation\Rules\Password::defaults()],
+          )->passes() ? 'accepted' : 'rejected');
+          Route::get('/users', fn () => (string) App\Models\User::query()->count());
+          PHP
+
+      - name: Start the app
+        run: |
+          php artisan migrate --force
+          php artisan db:seed --force
+          sed -i 's/^APP_ENV=.*/APP_ENV=${{ matrix.environment }}/' .env
+          php artisan optimize
+          php artisan serve > ../server.log 2>&1 &
+          curl --silent --fail --output /dev/null --retry 15 --retry-delay 1 --retry-connrefused "http://127.0.0.1:$SERVER_PORT/up"
+          test "$(curl --silent "http://127.0.0.1:$SERVER_PORT/users")" = 1
+
+      - name: Changing a date in place works
+        run: test "$(curl --silent "http://127.0.0.1:$SERVER_PORT/changed-date")" = ok
+
+      - name: A model mistake is logged once and does not break the page
+        if: matrix.environment != 'local'
+        run: |
+          for request in 1 2 3; do
+            test "$(curl --silent "http://127.0.0.1:$SERVER_PORT/missing-attribute")" = 'name: '
+          done
+          test "$(grep --count 'ERROR: The attribute \[name\]' storage/logs/laravel.log)" = 1
+
+      - name: A model mistake throws
+        if: matrix.environment == 'local'
+        run: test "$(curl --silent --output /dev/null --write-out '%{http_code}' "http://127.0.0.1:$SERVER_PORT/missing-attribute")" = 500
+
+      - name: URLs and passwords are strict
+        if: matrix.environment != 'local'
+        run: |
+          [[ "$(curl --silent "http://127.0.0.1:$SERVER_PORT/url")" == https://* ]]
+          test "$(curl --silent "http://127.0.0.1:$SERVER_PORT/password")" = rejected
+
+      - name: URLs and passwords are not strict
+        if: matrix.environment == 'local'
+        run: |
+          [[ "$(curl --silent "http://127.0.0.1:$SERVER_PORT/url")" == http://* ]]
+          test "$(curl --silent "http://127.0.0.1:$SERVER_PORT/password")" = accepted
+
+      - name: Destructive commands are blocked
+        if: matrix.environment != 'local'
+        run: |
+          for option in --force --env=local --env=testing; do
+            if php artisan migrate:fresh --force "$option"; then
+              echo "::error::migrate:fresh ran with $option"
+              exit 1
+            fi
+          done
+          php artisan migrate --force
+          test "$(curl --silent "http://127.0.0.1:$SERVER_PORT/users")" = 1
+
+      - name: Destructive commands work
+        if: matrix.environment == 'local'
+        run: |
+          php artisan migrate:fresh
+          test "$(curl --silent "http://127.0.0.1:$SERVER_PORT/users")" = 0
