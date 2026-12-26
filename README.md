@@ -112,7 +112,7 @@ your application's exception handler instead of throwing them. Visitors do not s
 error page, and you still find out about the mistake. To avoid flooding your logs, a
 mistake that repeats is reported at most once an hour. For mass assignment, that means
 once per model class. Severus uses your default cache store to remember what it has
-reported. Without a working cache, mistakes are reported on every request.
+reported. Without a working cache, a mistake can be reported on every request.
 
 As usual in Laravel, mass assigning a model without any fillable attributes throws
 in every environment.

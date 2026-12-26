@@ -127,6 +127,29 @@ it('reports a violation again only after an hour', function (): void {
     }
 });
 
+it('reports a violation again after an hour in a process that keeps running', function (string $store): void {
+    // Queue workers and Octane handle many jobs or requests with the same application.
+    $this->refreshApplicationUsing(function (Application $app) use ($store): void {
+        $app->detectEnvironment(fn (): string => 'production');
+        $app->make('config')->set(['cache.default' => $store, 'cache.stores.nothing' => ['driver' => 'null']]);
+    });
+
+    Exceptions::fake();
+
+    $violate = fn (): Model => modelWithFillableName()->fill(['name' => 'Severus', 'typo' => true]);
+
+    $violate();
+    $this->travel(59)->minutes();
+    $violate();
+
+    Exceptions::assertReportedCount(1);
+
+    $this->travel(2)->minutes();
+    $violate();
+
+    Exceptions::assertReportedCount(2);
+})->with(['array', 'nothing']);
+
 it('still reports violations when the cache cannot be used', function (string $store): void {
     $this->refreshApplicationUsing(function (Application $app) use ($store): void {
         $app->detectEnvironment(fn (): string => 'production');

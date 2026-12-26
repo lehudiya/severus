@@ -10,14 +10,17 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\LazyLoadingViolationException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Config;
+use Illuminate\Support\Facades\Date;
 use Lehudiya\Severus\Contracts\Configurable;
 use Lehudiya\Severus\Support\Environment;
 use Throwable;
 
 final class StrictModels implements Configurable
 {
-    /** @var array<string, true> */
-    private array $reported = [];
+    private const int SECONDS_BETWEEN_REPORTS = 3600;
+
+    /** @var array<string, int> */
+    private array $reportedAt = [];
 
     public function enabled(): bool
     {
@@ -60,11 +63,14 @@ final class StrictModels implements Configurable
      */
     private function reportOnce(string $violation, Throwable $exception): void
     {
-        if (isset($this->reported[$violation])) {
+        $now = Date::now()->getTimestamp();
+
+        // Queue workers and Octane keep this object for much longer than one request.
+        if (isset($this->reportedAt[$violation]) && $now - $this->reportedAt[$violation] < self::SECONDS_BETWEEN_REPORTS) {
             return;
         }
 
-        $this->reported[$violation] = true;
+        $this->reportedAt[$violation] = $now;
 
         if ($this->reportedRecently($violation)) {
             return;
@@ -79,7 +85,7 @@ final class StrictModels implements Configurable
 
         // Report the violation anyway when the cache is unavailable or does not store anything.
         return rescue(
-            fn (): bool => ! Cache::add($key, value: true, ttl: 3600) && Cache::has($key),
+            fn (): bool => ! Cache::add($key, value: true, ttl: self::SECONDS_BETWEEN_REPORTS) && Cache::has($key),
             rescue: false,
             report: false,
         );
