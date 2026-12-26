@@ -54,16 +54,16 @@ final class SeverusServiceProvider extends ServiceProvider
     private function configurables(): array
     {
         return [
-            new AggressivePrefetching,
-            new AutomaticEagerLoading,
-            new FakeSleep,
-            new ForceHttps,
-            new ImmutableDates,
-            new PreventStrayRequests,
-            new ProhibitDestructiveCommands,
-            new StrictModels,
-            new StrictPasswords,
-            new UnguardModels,
+            new AggressivePrefetching(),
+            new AutomaticEagerLoading(),
+            new FakeSleep(),
+            new ForceHttps(),
+            new ImmutableDates(),
+            new PreventStrayRequests(),
+            new ProhibitDestructiveCommands(),
+            new StrictModels(),
+            new StrictPasswords(),
+            new UnguardModels(),
         ];
     }
 }

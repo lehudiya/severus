@@ -48,7 +48,14 @@
             "import_constants": true,
             "import_functions": true
         },
+        "mb_str_functions": true,
+        "modernize_types_casting": true,
         "modifier_keywords": true,
+        "new_with_parentheses": {
+            "anonymous_class": false
+        },
+        "no_superfluous_elseif": true,
+        "no_useless_else": true,
         "ordered_class_elements": {
             "order": [
                 "use_trait",

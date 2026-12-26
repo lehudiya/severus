@@ -293,9 +293,11 @@ includes:
 ### Pint
 
 Some rules can change how your code behaves, such as `declare_strict_types`,
-`final_class`, `date_time_immutable`, and `strict_comparison`. For example,
-`strict_comparison` turns `==` into `===`, so `'1' == 1` is no longer true. Preview
-the changes with `vendor/bin/pint --test` and run your tests after applying them.
+`final_class`, `date_time_immutable`, `mb_str_functions`, and `strict_comparison`.
+For example, `strict_comparison` turns `==` into `===`, so `'1' == 1` is no longer
+true, and `mb_str_functions` turns `strlen()` into `mb_strlen()`, which counts
+characters instead of bytes. Preview the changes with `vendor/bin/pint --test` and
+run your tests after applying them.
 
 Instead of publishing the file, you can extend it and receive changes when you
 update Severus:

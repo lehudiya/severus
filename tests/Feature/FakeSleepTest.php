@@ -14,7 +14,7 @@ it('fakes sleep while running tests', function (): void {
 });
 
 it('fakes the sleep between retries', function (): void {
-    $result = retry(3, fn (int $attempt): int => $attempt < 3 ? throw new RuntimeException : $attempt, 10);
+    $result = retry(3, fn (int $attempt): int => $attempt < 3 ? throw new RuntimeException() : $attempt, 10);
 
     expect($result)->toBe(3);
 
