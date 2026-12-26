@@ -37,6 +37,8 @@ abstract class PublishStubCommand extends Command
 
         $this->components->info("Published [{$file}].");
 
+        $this->warnWhenIgnored($files);
+
         return self::SUCCESS;
     }
 
@@ -44,6 +46,14 @@ abstract class PublishStubCommand extends Command
      * The name of the file in the stubs directory and in the application's root directory.
      */
     abstract protected function file(): string;
+
+    /**
+     * Warn when the tool reads another file instead of the published one.
+     */
+    protected function warnWhenIgnored(Filesystem $files): void
+    {
+        // Most tools only read the file that is published.
+    }
 
     private function backUp(Filesystem $files, string $path): bool
     {

@@ -242,11 +242,11 @@ Sleep::fake(syncWithCarbon: true);
 
 ## Commands
 
-| Command                       | Publishes      |
-| ----------------------------- | -------------- |
-| `php artisan severus:phpstan` | `phpstan.neon` |
-| `php artisan severus:pint`    | `pint.json`    |
-| `php artisan severus:rector`  | `rector.php`   |
+| Command                       | Publishes           |
+| ----------------------------- | ------------------- |
+| `php artisan severus:phpstan` | `phpstan.dist.neon` |
+| `php artisan severus:pint`    | `pint.json`         |
+| `php artisan severus:rector`  | `rector.php`        |
 
 If the file already exists, the command asks before overwriting it. If you decline,
 or it runs with `--no-interaction`, the file is left unchanged and the command
@@ -277,7 +277,7 @@ only see new ones, create a baseline:
 vendor/bin/phpstan analyse --generate-baseline
 ```
 
-Then add it to `phpstan.neon`:
+Then add it to `phpstan.dist.neon`:
 
 ```neon
 includes:
@@ -287,8 +287,21 @@ includes:
 
 - If you use `phpstan/extension-installer`, remove the Larastan line. PHPStan does
   not run when an extension is included twice.
-- PHPStan uses `phpstan.neon` before `phpstan.neon.dist` or `phpstan.dist.neon`, so
-  move any settings you want to keep from those files.
+- Commit `phpstan.dist.neon`. To change settings only on your computer, add
+  `/phpstan.neon` to `.gitignore` and create that file:
+
+  ```neon
+  includes:
+      - phpstan.dist.neon
+
+  parameters:
+      parallel:
+          maximumNumberOfProcesses: 2
+  ```
+
+- PHPStan uses `phpstan.neon` or `phpstan.neon.dist` instead of `phpstan.dist.neon`
+  if either exists. The command warns you when such a file does not include the
+  published one.
 
 ### Pint
 
