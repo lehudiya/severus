@@ -17,6 +17,7 @@ concurrency:
 jobs:
   tests:
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
 
     strategy:
       fail-fast: true
