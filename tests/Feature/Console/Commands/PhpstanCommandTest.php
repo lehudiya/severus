@@ -97,3 +97,13 @@ it('does not warn when the local configuration includes the published one', func
         ->doesntExpectOutputToContain('PHPStan uses')
         ->assertSuccessful();
 });
+
+it('ignores a directory that is named like a configuration file', function (): void {
+    File::makeDirectory(base_path('phpstan.neon'));
+
+    $this->artisan('severus:phpstan')
+        ->doesntExpectOutputToContain('PHPStan uses')
+        ->assertSuccessful();
+
+    expect(File::get($this->config))->toBe($this->stub);
+});

@@ -35,7 +35,7 @@ final class PhpstanCommand extends PublishStubCommand
         foreach (self::PREFERRED_FILES as $preferred) {
             $path = $this->laravel->basePath($preferred);
 
-            if (! $files->exists($path)) {
+            if (! $files->isFile($path)) {
                 continue;
             }
 
