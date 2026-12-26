@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Lehudiya\Severus;
 
+use Illuminate\Support\Facades\Config;
 use Illuminate\Support\ServiceProvider;
 use Lehudiya\Severus\Configurables\AggressivePrefetching;
 use Lehudiya\Severus\Configurables\AutomaticEagerLoading;
@@ -24,7 +25,12 @@ final class SeverusServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        $this->mergeConfigFrom(__DIR__.'/../config/severus.php', 'severus');
+        // Unlike mergeConfigFrom(), also add options that are missing from a cached configuration. A cache
+        // from before an option existed would otherwise break every request and command, even config:clear.
+        $options = Config::array('severus', []);
+
+        Config::set('severus', require __DIR__.'/../config/severus.php');
+        Config::set('severus', array_merge(Config::array('severus'), $options));
     }
 
     public function boot(): void
